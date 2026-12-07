@@ -108,13 +108,14 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
   <label>Categoria<select name="cat"><option>Homem<option>Mulher<option>Criança<option>Unissexo</select></label>
   <label>Estado do par<select name="c"><option value="A">A · Quase novo<option value="B">B · Bom estado<option value="C">C · Marcas visíveis</select></label>
   <label>Desgaste da sola<select name="sola"><option value="1">1 · Muito pouco<option value="2">2<option value="3" selected>3 · Moderado<option value="4">4<option value="5">5 · Muito</select></label>
-  <label>Preço (Kz)<input name="preco" type="number" min="0" step="500" required></label>
-  <label>Preço do par novo (Kz, opcional)<input name="ref" type="number" min="0" step="500"></label>
+  <label>Preço (Kz)<input name="preco" type="number" min="0" step="1" required></label>
+  <label>Preço do par novo (Kz, opcional)<input name="ref" type="number" min="0" step="1"></label>
   <label>Situação<select name="status"></select></label>
   <label>Cor principal<input name="cor" type="color" value="#888888"></label>
   <label class="full">Descrição e defeitos<textarea name="desc" rows="3" placeholder="Material, marcas, cheiro, o que foi limpo ou reparado…"></textarea></label>
   <div class="full"><label for="ph">Fotos (a primeira é a capa, até 6)</label><div class="phs" id="phs"></div>
    <input id="ph" type="file" accept="image/*" multiple style="margin-top:.5rem"></div>
+  <p class="full" id="err" role="alert" style="margin:0;font-weight:600"></p>
   <div class="full bar" style="margin:0"><button class="btn" id="sv">Guardar</button><button class="btn ghost" type="button" id="cx">Cancelar</button></div>
  </form>
 </dialog>
@@ -126,7 +127,7 @@ const kz=n=>Number(n||0).toLocaleString("pt-PT")+" Kz";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ST={disponivel:"Disponível",reservado:"Reservado",vendido:"Vendido",oculto:"Escondido da loja"};
 let S=null,list=[],cfg={whats:""},sha=null,E=null;const PV={};
-const say=(t,bad)=>{const m=$("#msg");m.textContent=t;m.className="toast on"+(bad?" bad":"");clearTimeout(say.t);say.t=setTimeout(()=>m.className="toast",bad?6000:3500)};
+const say=(t,bad)=>{const x=$("#err");if(x){x.textContent=t;x.style.color=bad?"var(--bad)":"var(--gold)"}const m=$("#msg");m.textContent=t;m.className="toast on"+(bad?" bad":"");clearTimeout(say.t);say.t=setTimeout(()=>m.className="toast",bad?6000:3500)};
 const enc=s=>{let r="";new TextEncoder().encode(s).forEach(b=>r+=String.fromCharCode(b));return btoa(r)};
 const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g,"")),c=>c.charCodeAt(0)));
 
@@ -136,7 +137,7 @@ async function api(path,method="GET",body){
  if(body)h["Content-Type"]="application/json";
  const r=await fetch(u,{method,cache:"no-store",headers:h,body:body?JSON.stringify({...body,branch:S.b}):undefined});
  if(r.status===404&&method==="GET")return null;
- if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(r.status===401?"Token inválido ou expirado.":r.status===403?"Sem permissão. O token precisa de Contents: Read and write.":(r.status===409||r.status===422)?"Conflito ao guardar. Atualiza a página e tenta outra vez.":(e.message||"Erro "+r.status))}
+ if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(r.status===401?"Token inválido ou expirado.":(r.status===403||r.status===404)?`Sem permissão para escrever (erro ${r.status}). No token, põe Contents em Read and write e confirma o repositório e o ramo.`:(r.status===409||r.status===422)?`Conflito ao guardar (erro ${r.status}: ${e.message||""}). Atualiza a página e tenta outra vez.`:(e.message||"Erro "+r.status))}
  return r.json()}
 
 async function start(){
@@ -163,7 +164,7 @@ function draw(){
 function drawPh(){$("#phs").innerHTML=E.fotos.map((x,i)=>`<div class="ph"><img src="${esc(x.prev||PV[x.url]||x.url)}" alt=""><button type="button" data-rm="${i}" aria-label="Remover">✕</button>${i?`<button type="button" data-fr="${i}" aria-label="Pôr como capa">★</button>`:"<i>Capa</i>"}</div>`).join("")}
 function edit(id){
  const p=list.find(x=>x.id===id)||{};E={id:p.id||0,fotos:(p.fotos||[]).map(url=>({url})),rem:[]};
- const f=$("#f");f.reset();["marca","nome","tam","cat","c","sola","cor","preco","ref","status","desc"].forEach(k=>{if(p[k]!=null&&!(k==="ref"&&!p[k]))f.elements[k].value=p[k]});
+ const f=$("#f");f.reset();$("#err").textContent="";["marca","nome","tam","cat","c","sola","cor","preco","ref","status","desc"].forEach(k=>{if(p[k]!=null&&!(k==="ref"&&!p[k]))f.elements[k].value=p[k]});
  $("#et").textContent=p.id?"Editar par":"Novo par";drawPh();$("#ed").showModal()}
 function toJpeg(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.82).split(",")[1])};im.onerror=()=>no(new Error("Uma das fotos não pôde ser lida."));im.src=u})}
 
