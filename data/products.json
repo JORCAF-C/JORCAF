@@ -2,6 +2,24 @@
  "whats": "244962548430",
  "produtos": [
   {
+   "id": 1796725206911,
+   "marca": "New Balance",
+   "nome": "Sandalia",
+   "tam": "39",
+   "cat": "Unissexo",
+   "c": "A",
+   "sola": 1,
+   "cor": "#d7d5d5",
+   "preco": 11000,
+   "ref": 0,
+   "status": "disponivel",
+   "desc": "",
+   "fotos": [
+    "img/produtos/1796725206911-mxejsqdq1.jpg"
+   ],
+   "data": "2026-12-08"
+  },
+  {
    "id": 1796724193061,
    "marca": "JOHOENG",
    "nome": "HG",
