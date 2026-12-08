@@ -2,6 +2,24 @@
  "whats": "244962548430",
  "produtos": [
   {
+   "id": 1796725537692,
+   "marca": "Peuges",
+   "nome": "Sandalia",
+   "tam": "41",
+   "cat": "Homem",
+   "c": "A",
+   "sola": 3,
+   "cor": "#624646",
+   "preco": 9000,
+   "ref": 0,
+   "status": "disponivel",
+   "desc": "",
+   "fotos": [
+    "img/produtos/1796725537692-mxejztma1.jpg"
+   ],
+   "data": "2026-12-08"
+  },
+  {
    "id": 1796725206911,
    "marca": "New Balance",
    "nome": "Sandalia",
