@@ -1,21 +1,4 @@
 {
  "whats": "",
- "produtos": [
-  {
-   "id": 1796723733082,
-   "marca": "edson",
-   "nome": "d",
-   "tam": "33",
-   "cat": "Homem",
-   "c": "A",
-   "sola": 3,
-   "cor": "#888888",
-   "preco": 22,
-   "ref": 33,
-   "status": "disponivel",
-   "desc": "boas",
-   "fotos": [],
-   "data": "2026-12-08"
-  }
- ]
+ "produtos": []
 }
