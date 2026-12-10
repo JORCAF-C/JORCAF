@@ -39,7 +39,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(16,14,10,.88);backdrop-f
 nav.links{display:flex;gap:1.25rem;padding:0 0 .6rem;font-size:.95rem;overflow-x:auto}
 nav.links a{text-decoration:none;color:var(--mut);white-space:nowrap}
 nav.links a:hover{color:var(--ink)}
-.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:2rem;align-items:center;padding:2.5rem 0 2rem}
+.hero{display:grid;grid-template-columns:1fr;gap:2rem;align-items:center;padding:2.5rem 0 2rem}
 .hero h1{font-size:clamp(2.2rem,5.5vw,4rem);font-weight:800;letter-spacing:-.02em}
 .hero p{font-size:1.15rem;color:var(--mut);max-width:34em;margin:1rem 0 1.5rem}
 .cta{display:flex;gap:.75rem;flex-wrap:wrap}
@@ -137,30 +137,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 </header>
 
 <main id="topo" class="wrap">
- <div class="hero">
-  <div>
-   <h1>Calçado usado, verificado e com a verdade na etiqueta.</h1>
-   <p>Cada par passa por inspeção, limpeza e uma ficha de estado com o desgaste real da sola. Sem surpresas quando a caixa chega.</p>
-   <div class="cta"><a class="btn" href="#loja">Ver calçado</a><a class="btn alt" href="#vender">Vender os meus pares</a></div>
-  </div>
-  <aside class="tag" aria-label="Exemplo de ficha de estado">
-   <div id="heroImg"></div>
-   <h3>Ficha de estado · Exemplo</h3>
-   <div class="row"><span>Estado geral</span><b>A · Quase novo</b></div>
-   <div class="row"><span>Sola</span><span class="meter" aria-label="Desgaste da sola: 1 de 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></div>
-   <div class="row"><span>Interior</span><span>Limpo e desinfetado</span></div>
-   <div class="row"><span>Autenticidade</span><span class="ver">Verificado ✓</span></div>
-  </aside>
- </div>
-
- <div class="trust">
-  <div><b>Verificação JORCAF</b><span>Cada par é inspeccionado antes de ser listado.</span></div>
-  <div><b>Ficha de estado</b><span>Grau A, B ou C e desgaste da sola à vista.</span></div>
-  <div><b>Preço em Kz</b><span>Sem conversões. Sem taxas escondidas.</span></div>
-  <div><b>Devolução em 48 h</b><span>Se não corresponder à ficha, devolves.</span></div>
- </div>
-
- <section id="loja">
+ <section id="loja" style="padding-top:1.5rem">
   <h2>Loja</h2>
   <p class="sub">Cada par é único: quando se vende, desaparece. Reserva depressa o que gostares.</p>
   <div class="shop">
@@ -250,7 +227,6 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 let fav=store.get("jc_fav",[]),cart=store.get("jc_cart",[]),cond=new Set(),onlyFav=false;
 
 function shoe(cor){return `<svg viewBox="0 0 200 110" role="img" aria-label="Ilustração do calçado"><path d="M14 78Q22 36 64 40L92 58Q132 52 164 68Q190 76 190 92L190 98L14 98Z" fill="${cor}" stroke="#16130e" stroke-width="3" stroke-linejoin="round"/><path d="M64 40L72 58M80 48L88 64M96 54L102 68" stroke="#16130e" stroke-width="3" stroke-linecap="round" opacity=".5"/><rect x="12" y="96" width="180" height="10" rx="5" fill="#16130e"/></svg>`}
-$("#heroImg").innerHTML=shoe("#f2f2f2");
 $("#yr").textContent=new Date().getFullYear();
 
 function buildFilters(){
@@ -338,6 +314,33 @@ async function load(){
  if(failed)$("#count").textContent="Não foi possível carregar o catálogo. Atualiza a página.";
 }
 load();
+</script>
+<script>
+// Abas: só uma secção visível de cada vez. Por defeito abre a Loja.
+(function(){
+ var tabs=["loja","como","estado","vender","faq"];
+ function fromHash(){var h=location.hash.slice(1);return tabs.indexOf(h)>-1?h:"loja"}
+ function show(id){
+  tabs.forEach(function(t){var s=document.getElementById(t);if(s)s.style.display=(t===id)?"":"none"});
+  document.querySelectorAll("nav.links a").forEach(function(a){
+   var on=a.getAttribute("href")==="#"+id;
+   if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+   a.style.fontWeight=on?"800":"";a.style.borderBottom=on?"2px solid currentColor":"";
+  });
+  window.scrollTo(0,0);
+ }
+ document.addEventListener("click",function(e){
+  var a=e.target.closest&&e.target.closest("a[href^='#']");if(!a)return;
+  var id=a.getAttribute("href").slice(1);
+  if(id==="topo")id="loja";
+  if(tabs.indexOf(id)<0)return;
+  e.preventDefault();
+  if(location.hash!=="#"+id)history.pushState(null,"","#"+id);
+  show(id);
+ });
+ window.addEventListener("hashchange",function(){show(fromHash())});
+ show(fromHash());
+})();
 </script>
 </body>
 </html>
