@@ -88,7 +88,7 @@ section h2{font-size:clamp(1.6rem,3.5vw,2.3rem);margin-bottom:.4rem}
 .steps article,.guide article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1.2rem}
 .steps h3,.guide h3{font-size:1.15rem;margin-bottom:.4rem}
 .steps p,.guide p{margin:0;color:var(--mut)}
-.guide{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.guide{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
 .sell{background:#16130e;color:#f4f4f3;border-radius:16px;padding:2rem;display:grid;grid-template-columns:1fr 1fr;gap:2rem}
 .sell .sub{color:inherit;opacity:.85}
 .sell form{display:grid;gap:.7rem}
@@ -172,6 +172,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <h2>Guia de estado</h2>
   <p class="sub">A mesma escala em todos os pares, para comparares sem adivinhar.</p>
   <div class="guide">
+   <article><h3>N · Novo</h3><p>Par novo, nunca usado. Sem qualquer desgaste, com etiqueta ou em caixa original quando disponível.</p></article>
    <article><h3>A · Quase novo</h3><p>Usado poucas vezes. Sola com sinais mínimos, sem marcas visíveis no cabedal ou tecido.</p></article>
    <article><h3>B · Bom estado</h3><p>Uso normal. Pequenas marcas e sola com desgaste moderado, sem danos estruturais.</p></article>
    <article><h3>C · Marcas visíveis</h3><p>Desgaste claro, mas funcional. Mais barato, e os defeitos aparecem nas fotos e na ficha.</p></article>
@@ -188,7 +189,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
    <form id="sellForm">
     <input name="marca" placeholder="Marca e modelo" required aria-label="Marca e modelo">
     <input name="tam" placeholder="Tamanho (EU)" required aria-label="Tamanho">
-    <select name="cond" aria-label="Estado"><option>A · Quase novo</option><option>B · Bom estado</option><option>C · Marcas visíveis</option></select>
+    <select name="cond" aria-label="Estado"><option>N · Novo</option><option>A · Quase novo</option><option>B · Bom estado</option><option>C · Marcas visíveis</option></select>
     <input name="preco" placeholder="Preço que queres (Kz)" aria-label="Preço desejado">
     <button class="btn" type="submit">Pedir proposta no WhatsApp</button>
    </form>
@@ -220,7 +221,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 const CONFIG={whats:"244900000000",nome:"JORCAF-CALÇADOS"};
 /* ===== STOCK DE EXEMPLO: substitui pelos teus pares ===== */
 let P=[];
-const CN={A:"Quase novo",B:"Bom estado",C:"Marcas visíveis"};
+const CN={N:"Novo",A:"Quase novo",B:"Bom estado",C:"Marcas visíveis"};
 const kz=n=>n.toLocaleString("pt-PT")+" Kz";
 const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -234,7 +235,7 @@ const marcas=["Todas",...new Set(P.map(p=>p.marca))].sort((a,b)=>a==="Todas"?-1:
 $("#fMarca").innerHTML=marcas.map(m=>`<option>${m}</option>`).join("");
 const tams=[...new Set(P.map(p=>p.tam))].sort((a,b)=>a-b);
 $("#fTam").innerHTML=`<option value="">Todos</option>`+tams.map(t=>`<option>${t}</option>`).join("");
-$("#fCond").innerHTML=["A","B","C"].map(c=>`<button class="chip" data-c="${c}" aria-pressed="false">${c} · ${CN[c]}</button>`).join("");
+$("#fCond").innerHTML=["N","A","B","C"].map(c=>`<button class="chip" data-c="${c}" aria-pressed="false">${c} · ${CN[c]}</button>`).join("");
 const mx=Math.max(10000,Math.ceil(Math.max(0,...P.map(p=>p.preco))/5000)*5000),s=$("#fPreco");s.max=mx;s.value=mx;
 }
 
@@ -308,7 +309,7 @@ async function load(){
   const d=await r.json(),a=Array.isArray(d)?d:d.produtos||[];
   if(d.whats)CONFIG.whats=String(d.whats).replace(/\D/g,"");
   const cl=s=>String(s??"").replace(/[<>"]/g,"");
-  P=a.filter(p=>p.status!=="oculto").map(p=>({...p,marca:cl(p.marca),nome:cl(p.nome),desc:cl(p.desc),cat:cl(p.cat),tam:cl(p.tam),c:["A","B","C"].includes(p.c)?p.c:"B",preco:+p.preco||0,ref:+p.ref||0,sola:+p.sola||0,cor:/^#[0-9a-f]{3,8}$/i.test(p.cor)?p.cor:"#bbbbbb",fotos:(p.fotos||[]).filter(u=>/^img\/[\w\-\/.]+$/.test(u))}));
+  P=a.filter(p=>p.status!=="oculto").map(p=>({...p,marca:cl(p.marca),nome:cl(p.nome),desc:cl(p.desc),cat:cl(p.cat),tam:cl(p.tam),c:["N","A","B","C"].includes(p.c)?p.c:"B",preco:+p.preco||0,ref:+p.ref||0,sola:+p.sola||0,cor:/^#[0-9a-f]{3,8}$/i.test(p.cor)?p.cor:"#bbbbbb",fotos:(p.fotos||[]).filter(u=>/^img\/[\w\-\/.]+$/.test(u))}));
  }catch(e){P=[];failed=true}
  buildFilters();render();
  if(failed)$("#count").textContent="Não foi possível carregar o catálogo. Atualiza a página.";
