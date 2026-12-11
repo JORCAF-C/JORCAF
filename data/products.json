@@ -2,6 +2,25 @@
  "whats": "244962548430",
  "produtos": [
   {
+   "id": 1796984170075,
+   "marca": "Nike",
+   "nome": "chinelo",
+   "tam": "40",
+   "cat": "Homem",
+   "c": "N",
+   "sola": 3,
+   "cor": "#888888",
+   "preco": 5000,
+   "ref": 0,
+   "status": "disponivel",
+   "desc": "",
+   "fotos": [
+    "img/produtos/1796984170075-mxitz7pa1.jpg",
+    "img/produtos/1796984170075-mxitzbcw2.jpg"
+   ],
+   "data": "2026-12-11"
+  },
+  {
    "id": 1796726396430,
    "marca": "Warrior",
    "nome": "T",
