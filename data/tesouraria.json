@@ -100,5 +100,15 @@
    ]
   }
  ],
- "saidas": []
+ "saidas": [
+  {
+   "id": 1796986186658,
+   "tipo": "despesa",
+   "data": "2026-12-11",
+   "cat": "Transporte",
+   "desc": "Salario",
+   "valor": 2500,
+   "fonte": "p"
+  }
+ ]
 }
