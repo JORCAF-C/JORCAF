@@ -84,6 +84,9 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 </section>
 
 <section id="app" hidden>
+ <nav class="tabs" id="tabs"><button class="btn" data-t="p">Pares</button><button class="btn ghost" data-t="t">Tesouraria</button></nav>
+ <div id="tTes" hidden></div>
+ <div id="tPar">
  <div id="stats" class="stats"></div>
  <div class="bar">
   <button class="btn" id="new">+ Novo par</button>
@@ -95,6 +98,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
   <button class="btn ghost">Guardar número</button>
  </form>
  <div id="items" class="items"></div>
+ </div>
 </section>
 </main>
 
@@ -110,6 +114,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
   <label>Desgaste da sola<select name="sola"><option value="1">1 · Muito pouco<option value="2">2<option value="3" selected>3 · Moderado<option value="4">4<option value="5">5 · Muito</select></label>
   <label>Preço (Kz)<input name="preco" type="number" min="0" step="1" required></label>
   <label>Preço do par novo (Kz, opcional)<input name="ref" type="number" min="0" step="1"></label>
+ <label>Preço de compra (Kz) · só para a tesouraria<input name="compra" type="number" min="0" step="1"></label>
+ <label>Transporte e outros custos (Kz)<input name="custo" type="number" min="0" step="1"></label>
   <label>Situação<select name="status"></select></label>
   <label>Cor principal<input name="cor" type="color" value="#888888"></label>
   <label class="full">Descrição e defeitos<textarea name="desc" rows="3" placeholder="Material, marcas, cheiro, o que foi limpo ou reparado…"></textarea></label>
@@ -165,7 +171,7 @@ function drawPh(){$("#phs").innerHTML=E.fotos.map((x,i)=>`<div class="ph"><img s
 function edit(id){
  const p=list.find(x=>x.id===id)||{};E={id:p.id||0,fotos:(p.fotos||[]).map(url=>({url})),rem:[]};
  const f=$("#f");f.reset();$("#err").textContent="";["marca","nome","tam","cat","c","sola","cor","preco","ref","status","desc"].forEach(k=>{if(p[k]!=null&&!(k==="ref"&&!p[k]))f.elements[k].value=p[k]});
- $("#et").textContent=p.id?"Editar par":"Novo par";drawPh();$("#ed").showModal()}
+ $("#et").textContent=p.id?"Editar par":"Novo par";drawPh();if(window.TS)TS.fillCost(p.id||0);$("#ed").showModal()}
 function toJpeg(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.82).split(",")[1])};im.onerror=()=>no(new Error("Uma das fotos não pôde ser lida."));im.src=u})}
 
 $("#f").elements.status.innerHTML=Object.keys(ST).map(k=>`<option value="${k}">${ST[k]}</option>`).join("");
@@ -190,6 +196,7 @@ $("#f").onsubmit=async e=>{
   say("A guardar…");
   const next=old.id?list.map(p=>p.id===id?item:p):[item,...list];
   await put(next,`${old.id?"Atualizar":"Novo"} produto: ${item.marca} ${item.nome}`);
+  if(window.TS)await TS.saveCost(id,f.get("compra"),f.get("custo"));
   for(const u of E.rem)await delFile(u);
   $("#ed").close();say("Guardado. A loja atualiza em 1 a 2 minutos.");
  }catch(er){say(er.message,1)}
@@ -218,6 +225,296 @@ $("#lf").onsubmit=async e=>{
  let s=null;try{s=JSON.parse(localStorage.getItem("jc_admin")||sessionStorage.getItem("jc_admin")||"null")}catch(e){}
  if(s&&s.t){S=s;start().catch(()=>{S=null})}
 })();
+</script>
+<script>
+/* ===== TESOURARIA JORCAF ===== */
+(function(){
+const n=v=>+v||0;
+const hoje=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const fd=d=>String(d||"").split("-").reverse().join("/");
+const FT={s:"Reposição de stock",e:"Reserva da empresa",p:"Despesas com pessoal",d:"Retirada do proprietário"};
+const LB={despesa:"Despesa",compra:"Compra de stock",retirada:"Retirada do proprietário",capital:"Entrada de capital"};
+const CATS=["Pessoal","Transporte","Alimentação","Limpeza e reparação","Renda e serviços","Outras"];
+const FORMAS=["Dinheiro","Transferência","Multicaixa Express","Outro"];
+const MN=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+let T=null,tsha=null,per=hoje().slice(0,7),tab="res";
+const root=document.getElementById("tTes");
+const dlg=document.createElement("dialog");dlg.id="tdlg";document.body.appendChild(dlg);
+
+const st=document.createElement("style");st.textContent=`
+.tabs{display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap}
+.tk-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin:.8rem 0}
+.tk{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.8rem}
+.tk span{display:block;color:var(--mut);font-size:.85rem}
+.tk b{font:800 1.3rem "Bricolage Grotesque",sans-serif;word-break:break-word}
+.tk.hl{border-color:var(--gold)}.tk.hl b{color:var(--gold)}
+.neg{color:var(--bad)!important}.pos{color:var(--ok)}
+.pn{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem;margin:1rem 0}
+.pn h3{margin:0 0 .5rem;font:800 1.15rem "Bricolage Grotesque",sans-serif}
+.big{font:800 2.2rem "Bricolage Grotesque",sans-serif;color:var(--gold)}
+.bk{display:grid;grid-template-columns:1fr auto;gap:.15rem .8rem;margin:.6rem 0}
+.mb{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.mb i{display:block;height:100%;background:var(--gold)}
+.tw{overflow-x:auto}
+table.tt{width:100%;border-collapse:collapse;font-size:.92rem;min-width:620px}
+.tt th,.tt td{padding:.5rem .4rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.tt th{color:var(--mut);font-weight:600}.tt .r{text-align:right;white-space:nowrap}
+.sm{padding:.3rem .6rem!important;font-size:.85rem!important}
+.rg{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:.7rem}legend{color:var(--mut);font-size:.9rem}
+.tf{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem}
+@media(max-width:700px){.rg{grid-template-columns:1fr 1fr}}
+`;document.head.appendChild(st);
+
+/* ---------- dados ---------- */
+async function loadT(force){
+ if(T&&!force)return;
+ const f=await api("data/tesouraria.json");
+ if(f){tsha=f.sha;T=JSON.parse(dec(f.content))}else{tsha=null;T={}}
+ T.regras=T.regras||{r:50,e:20,p:15,d:15};T.custos=T.custos||{};T.vendas=T.vendas||[];T.saidas=T.saidas||[];
+}
+async function mut(fn,msg){
+ await loadT(true);
+ const old=JSON.stringify(T);
+ try{
+  fn();
+  const r=await api("data/tesouraria.json","PUT",{message:msg,content:enc(JSON.stringify(T,null,1)),...(tsha?{sha:tsha}:{})});
+  tsha=r.content.sha;
+ }catch(e){T=JSON.parse(old);throw e}
+}
+const go=async f=>{try{await f()}catch(e){say(e.message||String(e),1)}};
+
+/* ---------- cálculos ---------- */
+const paid=v=>(v.pag||[]).reduce((s,x)=>s+n(x.v),0);
+function sale(v){
+ const cost=n(v.compra)+n(v.custos),preco=n(v.preco),lucro=preco-cost,rec=Math.min(paid(v),preco);
+ const f=preco>0?rec/preco:0,lr=lucro*f,cr=cost*f,g=v.reg||T.regras;
+ let d={r:0,e:0,p:0,d:0};
+ if(lr>0)d={r:Math.round(lr*g.r/100),e:Math.round(lr*g.e/100),p:Math.round(lr*g.p/100),d:Math.round(lr*g.d/100)};
+ const b=lr>0?{s:rec-d.e-d.p-d.d,e:d.e,p:d.p,d:d.d}:{s:rec,e:0,p:0,d:0};
+ return{rec,lucro,lr,cr,d,b,pend:preco-rec,g};
+}
+function bal(){
+ const b={s:0,e:0,p:0,d:0};
+ T.vendas.forEach(v=>{const x=sale(v).b;for(const k in b)b[k]+=x[k]});
+ T.saidas.forEach(m=>{if(m.tipo==="capital")b.s+=n(m.valor);else b[m.fonte||"s"]-=n(m.valor)});
+ return b;
+}
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+const inP=d=>per==="all"||String(d||"").startsWith(per);
+const cmp=(a,b)=>String(b.data).localeCompare(String(a.data))||b.id-a.id;
+function months(){const s=new Set([hoje().slice(0,7)]);T.vendas.forEach(v=>v.data&&s.add(v.data.slice(0,7)));T.saidas.forEach(m=>m.data&&s.add(m.data.slice(0,7)));return[...s].sort().reverse()}
+const ml=m=>{const[y,mo]=m.split("-");return MN[+mo-1]+" "+y};
+const cls=v=>v<0?"neg":"";
+
+/* ---------- vistas ---------- */
+const card=(l,v,c)=>`<div class="tk ${c||""}"><span>${l}</span><b>${v}</b></div>`;
+function vRes(V,S){
+ const tv=sum(V,v=>n(v.preco)),tc=sum(V,v=>n(v.compra)+n(v.custos)),bruto=tv-tc;
+ const desp=sum(S.filter(m=>m.tipo==="despesa"),m=>n(m.valor)),liq=bruto-desp;
+ const rec=sum(V,v=>sale(v).rec),pend=sum(T.vendas,v=>sale(v).pend);
+ const B=bal(),tot=B.s+B.e+B.p+B.d,mx=Math.max(1,...Object.values(B).map(x=>Math.max(x,0)));
+ const g=T.regras;
+ return `<p class="mut">Período: <b>${per==="all"?"Tudo":ml(per)}</b>. Lucro calculado sobre o preço de venda de cada par.</p>
+ <div class="tk-g">${card("Total de vendas",kz(tv))}${card("Custos de produtos",kz(tc))}${card("Lucro bruto",kz(bruto),cls(bruto))}${card("Despesas",kz(desp))}${card("Lucro líquido",kz(liq),"hl "+cls(liq))}</div>
+ <div class="tk-g">${card("Já recebido",kz(rec))}${card("Por receber (total)",kz(pend),pend>0?"hl":"")}${card("Margem bruta",(tv>0?Math.round(bruto/tv*100):0)+"%")}${card("Pares vendidos",V.length)}</div>
+ <div class="pn"><h3>Dinheiro do negócio</h3>
+  <div class="mut">Podes retirar agora</div><div class="big ${cls(B.d)}">${kz(Math.max(B.d,0))}</div>
+  <p class="mut" style="margin:.2rem 0 .8rem">É só a parte do proprietário. O resto está guardado para repor stock, reserva e pessoal, por isso não compromete a compra de novos pares.</p>
+  ${Object.keys(FT).map(k=>`<div class="bk"><span>${FT[k]}${k==="s"?" (custo recuperado + reinvestimento)":""}</span><b class="${cls(B[k])}">${kz(B[k])}</b><div class="mb"><i style="width:${Math.max(0,B[k])/mx*100}%"></i></div></div>`).join("")}
+  <div class="bk" style="border-top:1px solid var(--line);padding-top:.5rem"><span>Caixa total</span><b class="${cls(tot)}">${kz(tot)}</b></div>
+  ${Object.values(B).some(x=>x<0)?`<p class="neg" style="margin:.4rem 0 0">Atenção: há uma conta com saldo negativo. Gastaste mais do que essa conta tinha.</p>`:""}
+ </div>
+ <div class="pn"><h3>Regras de distribuição do lucro</h3>
+  <p class="mut" style="margin:0 0 .6rem">Aplicam-se a cada nova venda (podes ajustar numa venda em concreto). O custo do par volta sempre para a reposição de stock.</p>
+  <div class="rg">${[["r","Reinvestimento"],["e","Reserva da empresa"],["p","Despesas com pessoal"],["d","Retirada do proprietário"]].map(([k,l])=>`<label>${l} (%)<input type="number" min="0" max="100" step="0.5" data-r="${k}" value="${g[k]}"></label>`).join("")}</div>
+  <div class="tf"><span id="rs" class="mut" style="align-self:center">Total: ${g.r+g.e+g.p+g.d}%</span><button class="btn" data-a="regras">Guardar regras</button></div>
+ </div>`;
+}
+function vVen(V){
+ return `<div class="tf" style="margin:0 0 .8rem"><button class="btn ghost sm" data-a="csvv">Exportar vendas (CSV)</button></div>
+ <div class="tw"><table class="tt"><thead><tr><th>Data</th><th>Par</th><th class="r">Venda</th><th class="r">Custos</th><th class="r">Lucro</th><th class="r">Recebido</th><th class="r">Por receber</th><th></th></tr></thead><tbody>`+
+ (V.length?V.map(v=>{const x=sale(v);return `<tr><td>${fd(v.data)}</td><td>${esc(v.nome)}${v.cliente?`<br><small class="mut">${esc(v.cliente)}</small>`:""}</td><td class="r">${kz(n(v.preco))}</td><td class="r">${kz(n(v.compra)+n(v.custos))}</td><td class="r ${cls(x.lucro)}">${kz(x.lucro)}</td><td class="r">${kz(x.rec)}</td><td class="r ${x.pend>0?"neg":""}">${kz(x.pend)}</td><td class="r">${x.pend>0?`<button class="btn sm" data-a="rec" data-id="${v.id}">Receber</button> `:""}<button class="btn ghost sm" data-a="ev" data-id="${v.id}">Editar</button> <button class="btn ghost sm bad" data-a="dv" data-id="${v.id}">Apagar</button></td></tr>`}).join(""):`<tr><td colspan="8" class="mut">Sem vendas neste período.</td></tr>`)+`</tbody></table></div>`;
+}
+function vSai(S){
+ return `<div class="tw"><table class="tt"><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Sai de</th><th class="r">Valor</th><th></th></tr></thead><tbody>`+
+ (S.length?S.map(m=>`<tr><td>${fd(m.data)}</td><td>${LB[m.tipo]}${m.cat?` · ${esc(m.cat)}`:""}</td><td>${esc(m.desc)}</td><td>${m.tipo==="capital"?"→ "+FT.s:FT[m.fonte]||""}</td><td class="r ${m.tipo==="capital"?"pos":""}">${m.tipo==="capital"?"+":"−"}${kz(n(m.valor))}</td><td class="r"><button class="btn ghost sm" data-a="em" data-id="${m.id}">Editar</button> <button class="btn ghost sm bad" data-a="dm" data-id="${m.id}">Apagar</button></td></tr>`).join(""):`<tr><td colspan="6" class="mut">Sem saídas neste período.</td></tr>`)+`</tbody></table></div>`;
+}
+function hist(){
+ const H=[];
+ T.vendas.forEach(v=>(v.pag||[]).forEach(x=>H.push({d:x.d,t:"Entrada",c:"Venda",s:v.nome+(v.cliente?" · "+v.cliente:""),v:n(x.v)})));
+ T.saidas.forEach(m=>H.push({d:m.data,t:m.tipo==="capital"?"Entrada":"Saída",c:LB[m.tipo]+(m.cat?" · "+m.cat:""),s:m.desc||"",v:n(m.valor)}));
+ return H.filter(h=>inP(h.d)).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
+}
+function vHis(){
+ const H=hist(),ent=sum(H.filter(h=>h.t==="Entrada"),h=>h.v),sai=sum(H.filter(h=>h.t==="Saída"),h=>h.v);
+ return `<div class="tk-g">${card("Entradas",kz(ent))}${card("Saídas",kz(sai))}${card("Saldo do período",kz(ent-sai),"hl "+cls(ent-sai))}</div>
+ <div class="tf" style="margin:0 0 .8rem"><button class="btn ghost sm" data-a="csvh">Exportar movimentos (CSV)</button></div>
+ <div class="tw"><table class="tt"><thead><tr><th>Data</th><th>Tipo</th><th>Categoria</th><th>Descrição</th><th class="r">Valor</th></tr></thead><tbody>`+
+ (H.length?H.map(h=>`<tr><td>${fd(h.d)}</td><td class="${h.t==="Entrada"?"pos":"neg"}">${h.t}</td><td>${esc(h.c)}</td><td>${esc(h.s)}</td><td class="r ${h.t==="Entrada"?"pos":"neg"}">${h.t==="Entrada"?"+":"−"}${kz(h.v)}</td></tr>`).join(""):`<tr><td colspan="5" class="mut">Sem movimentos neste período.</td></tr>`)+`</tbody></table></div>`;
+}
+function render(){
+ const V=T.vendas.filter(v=>inP(v.data)).sort(cmp),S=T.saidas.filter(m=>inP(m.data)).sort(cmp);
+ const body={res:()=>vRes(V,S),ven:()=>vVen(V),sai:()=>vSai(S),his:()=>vHis()}[tab]();
+ root.innerHTML=`<div class="bar"><h2 style="margin-right:auto">Tesouraria</h2><label>Período<select id="tPer">${[...months().map(m=>`<option value="${m}" ${per===m?"selected":""}>${ml(m)}</option>`),`<option value="all" ${per==="all"?"selected":""}>Tudo</option>`].join("")}</select></label><button class="btn" data-a="nv">+ Nova venda</button><button class="btn ghost" data-a="ns">+ Saída / capital</button></div>
+ <div class="tabs">${[["res","Resumo"],["ven","Vendas"],["sai","Saídas"],["his","Histórico"]].map(([t,l])=>`<button class="btn ${tab===t?"":"ghost"}" data-a="tab" data-v="${t}">${l}</button>`).join("")}</div>`+body;
+}
+
+/* ---------- CSV ---------- */
+function csv(rows,name){
+ const t="\ufeff"+rows.map(r=>r.map(c=>`"${String(c??"").replace(/"/g,'""')}"`).join(";")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv;charset=utf-8"}));a.download=name+"-"+(per==="all"?"tudo":per)+".csv";document.body.appendChild(a);a.click();a.remove();
+}
+
+/* ---------- diálogos ---------- */
+const derr=t=>{const e=dlg.querySelector("#terr");if(e)e.textContent=t};
+function openSale(id){
+ const v=T.vendas.find(x=>x.id===id)||null,ed=!!v,g=(v&&v.reg)||T.regras;
+ const av=list.filter(p=>p.status!=="vendido"||(v&&v.prod===p.id));
+ dlg.innerHTML=`<form id="sf" class="g"><h2 class="full">${ed?"Editar venda":"Nova venda"}</h2>
+ <label class="full">Par da loja<select name="prod"><option value="0">Outro / venda avulsa</option>${av.map(p=>`<option value="${p.id}" ${v&&v.prod===p.id?"selected":""}>${esc(p.marca+" "+p.nome)} · EU ${esc(p.tam)} · ${kz(p.preco)}</option>`).join("")}</select></label>
+ <label class="full">Descrição<input name="nome" required value="${esc(v?v.nome:"")}"></label>
+ <label>Data<input type="date" name="data" required value="${v?v.data:hoje()}"></label>
+ <label>Cliente (opcional)<input name="cliente" value="${esc(v?v.cliente||"":"")}"></label>
+ <label>Preço de venda (Kz)<input type="number" name="preco" min="0" step="1" required value="${v?v.preco:""}"></label>
+ <label>Preço de compra (Kz)<input type="number" name="compra" min="0" step="1" value="${v?v.compra:""}"></label>
+ <label>Transporte e outros custos (Kz)<input type="number" name="custos" min="0" step="1" value="${v?v.custos||"":""}"></label>
+ ${ed?"":`<label>Recebido agora (Kz)<input type="number" name="rec" min="0" step="1" placeholder="igual ao preço se pago"></label>`}
+ <label>Forma de pagamento<select name="forma">${FORMAS.map(f=>`<option ${v&&v.forma===f?"selected":""}>${f}</option>`).join("")}</select></label>
+ <fieldset class="full"><legend>Distribuição do lucro (%)</legend><div class="rg">${[["r","Reinvest."],["e","Reserva"],["p","Pessoal"],["d","Proprietário"]].map(([k,l])=>`<label>${l}<input type="number" name="g${k}" min="0" max="100" step="0.5" value="${g[k]}"></label>`).join("")}</div><div id="sprev" style="margin-top:.6rem"></div></fieldset>
+ ${ed?"":`<label class="full chk"><input type="checkbox" name="vend" checked> Marcar o par como vendido na loja</label>`}
+ <p class="full" id="terr" role="alert" style="margin:0;font-weight:600;color:var(--bad)"></p>
+ <div class="full bar" style="margin:0"><button class="btn">Guardar venda</button><button class="btn ghost" type="button" data-a="close">Cancelar</button></div></form>`;
+ const f=dlg.querySelector("#sf");
+ const prev=()=>{
+  const preco=n(f.preco.value),c=n(f.compra.value)+n(f.custos.value),l=preco-c,gs=[f.gr,f.ge,f.gp,f.gd].map(x=>n(x.value)),s=gs.reduce((a,b)=>a+b,0);
+  f.querySelector("#sprev").innerHTML=`<div class="mut">Lucro desta venda: <b class="${cls(l)}">${kz(l)}</b> · Soma das percentagens: <b class="${Math.abs(s-100)>.01?"neg":""}">${s}%</b></div>`+(l>0?`<table class="tt" style="min-width:0;margin-top:.4rem"><tbody>${["Reinvestimento","Reserva da empresa","Despesas com pessoal","Retirada do proprietário"].map((t,i)=>`<tr><td>${t}</td><td class="r">${gs[i]}%</td><td class="r">${kz(Math.round(l*gs[i]/100))}</td></tr>`).join("")}</tbody></table>`:"");
+ };
+ f.oninput=prev;prev();
+ f.prod.onchange=()=>{const p=list.find(x=>x.id===+f.prod.value);if(!p)return;const c=T.custos[p.id]||{};f.nome.value=p.marca+" "+p.nome+" · EU "+p.tam;f.preco.value=p.preco;f.compra.value=c.compra||"";f.custos.value=c.custo||"";prev()};
+ f.onsubmit=e=>{e.preventDefault();go(async()=>{
+  const prod=+f.prod.value,preco=n(f.preco.value),compra=n(f.compra.value),custos=n(f.custos.value),data=f.data.value;
+  const reg={r:n(f.gr.value),e:n(f.ge.value),p:n(f.gp.value),d:n(f.gd.value)};
+  if(Math.abs(reg.r+reg.e+reg.p+reg.d-100)>.01)return derr("As percentagens têm de somar 100%.");
+  if(preco<=0)return derr("Indica o preço de venda.");
+  const r0=ed?0:n(f.rec.value);if(r0>preco)return derr("O valor recebido não pode ser maior que o preço.");
+  const b=f.querySelector("button.btn");b.disabled=true;
+  try{
+   const sid=ed?id:Date.now();
+   await mut(()=>{
+    const i=T.vendas.findIndex(x=>x.id===sid);
+    const rec={id:sid,data,prod,nome:f.nome.value.trim(),cliente:f.cliente.value.trim(),forma:f.forma.value,preco,compra,custos,reg,pag:i>=0?T.vendas[i].pag:(r0>0?[{d:data,v:r0}]:[])};
+    if(i>=0)T.vendas[i]=rec;else T.vendas.unshift(rec);
+    if(prod&&(compra||custos))T.custos[prod]={compra,custo:custos};
+   },"Venda: "+f.nome.value.trim());
+   let aviso="";
+   if(!ed&&prod&&f.vend.checked){try{await put(list.map(p=>p.id===prod?{...p,status:"vendido"}:p),"Vendido: "+f.nome.value.trim())}catch(er){aviso="A venda ficou registada, mas não consegui marcar o par como vendido na loja ("+er.message+")."}}
+   result(T.vendas.find(x=>x.id===sid),aviso);render();
+  }finally{b.disabled=false}
+ })};
+ dlg.showModal();
+}
+function result(v,aviso){
+ const x=sale(v),g=x.g;
+ dlg.innerHTML=`<h2>Venda registada</h2>${aviso?`<p class="neg">${esc(aviso)}</p>`:""}
+ <p class="mut">Lucro da venda: <b class="${cls(x.lucro)}">${kz(x.lucro)}</b>. Recebido: ${kz(x.rec)}${x.pend>0?` · por receber ${kz(x.pend)}`:""}.</p>
+ <h3 style="margin:.6rem 0 .3rem">Distribuição sugerida do dinheiro recebido</h3>
+ <table class="tt" style="min-width:0"><thead><tr><th>Destino</th><th class="r">%</th><th class="r">Valor</th></tr></thead><tbody>
+ <tr><td>Recuperar custo do par</td><td class="r">—</td><td class="r">${kz(Math.round(x.cr))}</td></tr>
+ <tr><td>Reinvestimento</td><td class="r">${g.r}%</td><td class="r">${kz(x.b.s-Math.round(x.cr))}</td></tr>
+ <tr><td>Reserva da empresa</td><td class="r">${g.e}%</td><td class="r">${kz(x.b.e)}</td></tr>
+ <tr><td>Despesas com pessoal</td><td class="r">${g.p}%</td><td class="r">${kz(x.b.p)}</td></tr>
+ <tr><td>Retirada do proprietário</td><td class="r">${g.d}%</td><td class="r">${kz(x.b.d)}</td></tr></tbody></table>
+ <p class="mut">O custo recuperado e o reinvestimento ficam na conta de reposição de stock.</p>
+ <div class="bar" style="margin:0"><button class="btn" data-a="close">Fechar</button></div>`;
+}
+function openSaida(id,tipo0){
+ const m0=T.saidas.find(x=>x.id===id),ed=!!m0;
+ const m=m0||{tipo:tipo0||"despesa",data:hoje(),cat:"Transporte",desc:"",valor:"",fonte:"e"};
+ const def=(t,c)=>t==="compra"?"s":t==="retirada"?"d":t==="despesa"?(c==="Pessoal"?"p":"e"):"s";
+ if(!ed)m.fonte=def(m.tipo,m.cat);
+ dlg.innerHTML=`<form id="mf" class="g"><h2 class="full">${ed?"Editar movimento":"Saída / capital"}</h2>
+ <label>Tipo<select name="tipo">${Object.keys(LB).map(k=>`<option value="${k}" ${m.tipo===k?"selected":""}>${LB[k]}</option>`).join("")}</select></label>
+ <label>Data<input type="date" name="data" required value="${m.data}"></label>
+ <label id="cw">Categoria<select name="cat">${CATS.map(c=>`<option ${m.cat===c?"selected":""}>${c}</option>`).join("")}</select></label>
+ <label id="fw">Sai de<select name="fonte">${Object.keys(FT).map(k=>`<option value="${k}" ${m.fonte===k?"selected":""}>${FT[k]}</option>`).join("")}</select></label>
+ <label class="full">Descrição<input name="desc" required value="${esc(m.desc)}"></label>
+ <label class="full">Valor (Kz)<input type="number" name="valor" min="1" step="1" required value="${m.valor}"></label>
+ <p class="full mut" id="sinfo" style="margin:0"></p>
+ <p class="full" id="terr" role="alert" style="margin:0;font-weight:600;color:var(--bad)"></p>
+ <div class="full bar" style="margin:0"><button class="btn">Guardar</button><button class="btn ghost" type="button" data-a="close">Cancelar</button></div></form>`;
+ const f=dlg.querySelector("#mf");
+ const saldo=()=>{const B=bal();if(ed&&m0.tipo!=="capital")B[m0.fonte||"s"]+=n(m0.valor);return B};
+ const upd=()=>{
+  const t=f.tipo.value;f.querySelector("#cw").hidden=t!=="despesa";f.querySelector("#fw").hidden=t==="capital";
+  f.querySelector("#sinfo").textContent=t==="capital"?"O dinheiro entra na conta de reposição de stock.":`Saldo disponível em "${FT[f.fonte.value]}": ${kz(saldo()[f.fonte.value])}`;
+ };
+ f.tipo.onchange=()=>{f.fonte.value=def(f.tipo.value,f.cat.value);upd()};
+ f.cat.onchange=()=>{f.fonte.value=def(f.tipo.value,f.cat.value);upd()};
+ f.fonte.onchange=upd;upd();
+ f.onsubmit=e=>{e.preventDefault();go(async()=>{
+  const t=f.tipo.value,valor=n(f.valor.value),fonte=t==="capital"?"s":f.fonte.value;
+  if(valor<=0)return derr("Indica o valor.");
+  if(t!=="capital"&&valor>saldo()[fonte]&&!confirm(`O saldo de "${FT[fonte]}" é ${kz(saldo()[fonte])}. Queres registar mesmo assim?`))return;
+  const sid=ed?id:Date.now();
+  await mut(()=>{
+   const o={id:sid,tipo:t,data:f.data.value,cat:t==="despesa"?f.cat.value:"",desc:f.desc.value.trim(),valor,fonte};
+   const i=T.saidas.findIndex(x=>x.id===sid);if(i>=0)T.saidas[i]=o;else T.saidas.unshift(o);
+  },LB[t]+": "+f.desc.value.trim());
+  dlg.close();render();say("Guardado.");
+ })};
+ dlg.showModal();
+}
+
+/* ---------- eventos ---------- */
+root.addEventListener("click",e=>{
+ const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,id=+b.dataset.id;
+ go(async()=>{
+  if(a==="tab"){tab=b.dataset.v;render()}
+  else if(a==="nv")openSale(0);
+  else if(a==="ns")openSaida(0);
+  else if(a==="ev")openSale(id);
+  else if(a==="em")openSaida(id);
+  else if(a==="rec"){
+   const v=T.vendas.find(x=>x.id===id),p=sale(v).pend,s=prompt(`Valor recebido (por receber: ${kz(p)}):`,p);if(s===null)return;
+   const val=n(String(s).replace(/\s/g,"").replace(",","."));if(val<=0||val>p)return say("Valor inválido: tem de ser entre 1 e "+kz(p)+".",1);
+   await mut(()=>{const o=T.vendas.find(x=>x.id===id);o.pag=[...(o.pag||[]),{d:hoje(),v:val}]},"Recebimento: "+v.nome);render();say("Recebimento registado.");
+  }
+  else if(a==="dv"){const v=T.vendas.find(x=>x.id===id);if(!confirm(`Apagar a venda "${v.nome}"? Os recebimentos desta venda também saem do histórico.`))return;await mut(()=>{T.vendas=T.vendas.filter(x=>x.id!==id)},"Apagar venda");render();say("Venda apagada.")}
+  else if(a==="dm"){const m=T.saidas.find(x=>x.id===id);if(!confirm(`Apagar "${m.desc}"?`))return;await mut(()=>{T.saidas=T.saidas.filter(x=>x.id!==id)},"Apagar movimento");render();say("Apagado.")}
+  else if(a==="regras"){
+   const r={};root.querySelectorAll("[data-r]").forEach(i=>r[i.dataset.r]=n(i.value));
+   if(Math.abs(r.r+r.e+r.p+r.d-100)>.01)return say("As percentagens têm de somar 100%.",1);
+   await mut(()=>{T.regras=r},"Regras de distribuição");render();say("Regras guardadas.");
+  }
+  else if(a==="csvv")csv([["Data","Par","Cliente","Forma","Preço de venda","Preço de compra","Outros custos","Lucro","Recebido","Por receber"],...T.vendas.filter(v=>inP(v.data)).sort(cmp).map(v=>{const x=sale(v);return[v.data,v.nome,v.cliente,v.forma,v.preco,v.compra,v.custos,x.lucro,x.rec,x.pend]})],"jorcaf-vendas");
+  else if(a==="csvh")csv([["Data","Tipo","Categoria","Descrição","Valor"],...hist().map(h=>[h.d,h.t,h.c,h.s,h.t==="Entrada"?h.v:-h.v])],"jorcaf-movimentos");
+ });
+});
+root.addEventListener("input",e=>{if(e.target.dataset.r){const r=[...root.querySelectorAll("[data-r]")].reduce((s,i)=>s+n(i.value),0);root.querySelector("#rs").textContent="Total: "+r+"%"}});
+root.addEventListener("change",e=>{if(e.target.id==="tPer"){per=e.target.value;render()}});
+dlg.addEventListener("click",e=>{if(e.target===dlg||e.target.closest("[data-a=close]"))dlg.close()});
+
+/* separadores Pares / Tesouraria */
+const tabs=document.getElementById("tabs"),par=document.getElementById("tPar");
+tabs.onclick=e=>{
+ const b=e.target.closest("[data-t]");if(!b)return;
+ tabs.querySelectorAll("button").forEach(x=>x.classList.toggle("ghost",x!==b));
+ const t=b.dataset.t==="t";par.hidden=t;root.hidden=!t;
+ if(t){root.innerHTML='<p class="mut">A carregar tesouraria…</p>';go(async()=>{await loadT(true);render()}).catch(()=>{})}
+};
+
+/* ligação ao formulário de pares (custos privados) */
+window.TS={
+ async fillCost(id){try{await loadT();const c=T.custos[id]||{},f=document.getElementById("f");f.elements.compra.value=c.compra||"";f.elements.custo.value=c.custo||""}catch(e){}},
+ async saveCost(id,c,x){
+  c=n(c);x=n(x);
+  try{await loadT();const o=T.custos[id]||{};if(n(o.compra)===c&&n(o.custo)===x)return;
+   await mut(()=>{if(c||x)T.custos[id]={compra:c,custo:x};else delete T.custos[id]},"Custos do par")}
+  catch(e){say("O par foi guardado, mas os custos não: "+e.message,1)}
+ }
+};
+})();
+
 </script>
 </body>
 </html>
