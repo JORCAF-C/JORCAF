@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "moeda": "AOA",
+    "simbolo": "Kz",
+    "idioma": "pt-PT",
+    "actualizado": "2026-12-11T00:00:00Z"
+  },
+  "alocacao": {
+    "reinvestimento": 40,
+    "reserva": 20,
+    "pessoal": 20,
+    "levanterDono": 20
+  },
+  "lucros": [],
+  "despesas": [],
+  "cobranças": [],
+  "dividas": [],
+  "resumo": {
+    "saldo": 0,
+    "lucroBruto": 0,
+    "lucroLiquido": 0,
+    "despesasTotais": 0,
+    "recebiveis": 0,
+    "pagaveis": 0,
+    "disponivel": 0
+  }
+}
