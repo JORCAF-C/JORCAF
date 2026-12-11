@@ -8,6 +8,29 @@
  "custos": {},
  "vendas": [
   {
+   "id": 1796985803452,
+   "data": "2026-12-11",
+   "prod": 0,
+   "nome": "Sandalia",
+   "cliente": "Santos",
+   "forma": "Dinheiro",
+   "preco": 5500,
+   "compra": 3000,
+   "custos": 300,
+   "reg": {
+    "r": 50,
+    "e": 20,
+    "p": 15,
+    "d": 15
+   },
+   "pag": [
+    {
+     "d": "2026-12-11",
+     "v": 5500
+    }
+   ]
+  },
+  {
    "id": 1796985731183,
    "data": "2026-12-11",
    "prod": 0,
