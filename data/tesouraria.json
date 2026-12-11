@@ -1,0 +1,35 @@
+{
+ "regras": {
+  "r": 50,
+  "e": 20,
+  "p": 15,
+  "d": 15
+ },
+ "custos": {},
+ "vendas": [
+  {
+   "id": 1796985649931,
+   "data": "2026-12-11",
+   "prod": 0,
+   "nome": "nike",
+   "cliente": "Serigio",
+   "forma": "Dinheiro",
+   "preco": 5000,
+   "compra": 4000,
+   "custos": 300,
+   "reg": {
+    "r": 50,
+    "e": 20,
+    "p": 15,
+    "d": 15
+   },
+   "pag": [
+    {
+     "d": "2026-12-11",
+     "v": 5000
+    }
+   ]
+  }
+ ],
+ "saidas": []
+}
