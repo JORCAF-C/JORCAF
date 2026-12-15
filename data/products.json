@@ -2,6 +2,25 @@
  "whats": "244962548430",
  "produtos": [
   {
+   "id": 1797326799975,
+   "marca": "Warrior",
+   "nome": "Ténis",
+   "tam": "42",
+   "cat": "Homem",
+   "c": "N",
+   "sola": 3,
+   "cor": "#f0eaea",
+   "preco": 10000,
+   "ref": 0,
+   "status": "disponivel",
+   "desc": "",
+   "fotos": [
+    "img/produtos/1797326799975-mxohyymw1.jpg",
+    "img/produtos/1797326799975-mxohz5sy2.jpg"
+   ],
+   "data": "2026-12-15"
+  },
+  {
    "id": 1797326614287,
    "marca": "Nike",
    "nome": "Air Force 1",
