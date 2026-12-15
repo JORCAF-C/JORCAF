@@ -2,6 +2,25 @@
  "whats": "244962548430",
  "produtos": [
   {
+   "id": 1797326614287,
+   "marca": "Nike",
+   "nome": "Air Force 1",
+   "tam": "40",
+   "cat": "Homem",
+   "c": "A",
+   "sola": 3,
+   "cor": "#888888",
+   "preco": 10000,
+   "ref": 0,
+   "status": "disponivel",
+   "desc": "",
+   "fotos": [
+    "img/produtos/1797326614287-mxohuzcm1.jpg",
+    "img/produtos/1797326614287-mxohv42b2.jpg"
+   ],
+   "data": "2026-12-15"
+  },
+  {
    "id": 1797326487295,
    "marca": "PLAYBOY",
    "nome": "t-casual",
