@@ -2,6 +2,25 @@
  "whats": "244962548430",
  "produtos": [
   {
+   "id": 1797326263151,
+   "marca": "EVA",
+   "nome": "T-CASUAL",
+   "tam": "42.5",
+   "cat": "Homem",
+   "c": "B",
+   "sola": 3,
+   "cor": "#0b0909",
+   "preco": 8000,
+   "ref": 0,
+   "status": "disponivel",
+   "desc": "",
+   "fotos": [
+    "img/produtos/1797326263151-mxohngdu1.jpg",
+    "img/produtos/1797326263151-mxohnrhf2.jpg"
+   ],
+   "data": "2026-12-15"
+  },
+  {
    "id": 1797326085020,
    "marca": "Since",
    "nome": "T-Casual",
