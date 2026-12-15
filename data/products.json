@@ -2,6 +2,25 @@
  "whats": "244962548430",
  "produtos": [
   {
+   "id": 1797326085020,
+   "marca": "Since",
+   "nome": "T-Casual",
+   "tam": "40.5",
+   "cat": "Homem",
+   "c": "B",
+   "sola": 3,
+   "cor": "#0d0c0c",
+   "preco": 8000,
+   "ref": 0,
+   "status": "disponivel",
+   "desc": "",
+   "fotos": [
+    "img/produtos/1797326085020-mxohjmy91.jpg",
+    "img/produtos/1797326085020-mxohjrei2.jpg"
+   ],
+   "data": "2026-12-15"
+  },
+  {
    "id": 1796984170075,
    "marca": "Nike",
    "nome": "chinelo",
