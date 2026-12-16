@@ -146,15 +146,6 @@
  ],
  "saidas": [
   {
-   "id": 1797412476078,
-   "tipo": "despesa",
-   "data": "2026-12-11",
-   "cat": "Transporte",
-   "desc": "Compra de novos calados",
-   "valor": 20500,
-   "fonte": "s"
-  },
-  {
    "id": 1797412463152,
    "tipo": "despesa",
    "data": "2026-12-11",
