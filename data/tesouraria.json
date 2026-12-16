@@ -80,7 +80,7 @@
    "forma": "Dinheiro",
    "preco": 5500,
    "compra": 3000,
-   "custos": 300,
+   "custos": 0,
    "reg": {
     "r": 50,
     "e": 20,
