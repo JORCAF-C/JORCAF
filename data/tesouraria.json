@@ -57,7 +57,7 @@
    "forma": "Dinheiro",
    "preco": 5000,
    "compra": 3000,
-   "custos": 300,
+   "custos": 0,
    "reg": {
     "r": 50,
     "e": 20,
